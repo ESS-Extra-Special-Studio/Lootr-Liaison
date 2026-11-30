@@ -19,6 +19,12 @@ public final class LiaisonNbt {
     /** Mimic result: "none" | "armed" | "spawned". */
     public static final String MIMIC_RESULT = PREFIX + "mimic_result";
 
+    /**
+     * Worldgen loot table id string (e.g. {@code minecraft:chests/simple_dungeon}), stamped at finalize
+     * so Dead Letters placement filters can resolve Lootr chests after vanilla clears the table field.
+     */
+    public static final String LOOT_TABLE = PREFIX + "loot_table";
+
     public static final String MIMIC_NONE = "none";
     public static final String MIMIC_ARMED = "armed";
     public static final String MIMIC_SPAWNED = "spawned";

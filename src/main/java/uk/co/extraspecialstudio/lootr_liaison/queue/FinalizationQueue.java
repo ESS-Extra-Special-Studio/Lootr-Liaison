@@ -3,6 +3,7 @@ package uk.co.extraspecialstudio.lootr_liaison.queue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -10,11 +11,13 @@ import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.server.ServerLifecycleHooks;
+import org.jetbrains.annotations.Nullable;
 import uk.co.extraspecialstudio.lootr_liaison.Config;
 import uk.co.extraspecialstudio.lootr_liaison.LiaisonNbt;
 import uk.co.extraspecialstudio.lootr_liaison.lootr.LootrAdapter;
 import uk.co.extraspecialstudio.lootr_liaison.mimic.MimicStabilityLayer;
 
+import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
@@ -74,6 +77,12 @@ public final class FinalizationQueue {
             CompoundTag tag = be.getPersistentData();
             if (LiaisonNbt.isFinalized(tag)) continue;
 
+            // Capture loot table before Lootr/vanilla may clear it — Dead Letters reads this stamp.
+            ResourceLocation lootTable = readLootTableId(rcb);
+            if (lootTable != null && !tag.contains(LiaisonNbt.LOOT_TABLE)) {
+                tag.putString(LiaisonNbt.LOOT_TABLE, lootTable.toString());
+            }
+
             // Finalize: hand to Lootr (adapter may no-op if Lootr does it itself) and stamp
             LootrAdapter.finalize(level, e.pos, rcb);
 
@@ -85,5 +94,27 @@ public final class FinalizationQueue {
             }
             done++;
         }
+    }
+
+    @Nullable
+    private static ResourceLocation readLootTableId(RandomizableContainerBlockEntity rcb) {
+        try {
+            Method m = RandomizableContainerBlockEntity.class.getMethod("getLootTable");
+            Object result = m.invoke(rcb);
+            if (result instanceof ResourceLocation rl) {
+                return rl;
+            }
+        } catch (ReflectiveOperationException ignored) {
+        }
+        try {
+            var field = RandomizableContainerBlockEntity.class.getDeclaredField("lootTable");
+            field.setAccessible(true);
+            Object result = field.get(rcb);
+            if (result instanceof ResourceLocation rl) {
+                return rl;
+            }
+        } catch (ReflectiveOperationException ignored) {
+        }
+        return null;
     }
 }

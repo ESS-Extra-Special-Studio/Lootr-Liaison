@@ -1,3 +1,7 @@
+Lootr Liaison 1.3.1
+Added:
+Stamps worldgen loot table id as `lootr_liaison:loot_table` on containers at finalize so Dead Letters can filter Lootr chests after vanilla clears the table field.
+
 # Changelog
 
 ## Lootr Liaison 1.3.0
